@@ -24,7 +24,7 @@ VehicCare 是以維修中心為主體的車輛遠端診斷服務：車上的 OBD
 ## 產品怎麼運作
 
 ```mermaid
-flowchart LR
+flowchart TD
     A["車載裝置<br/>讀到新故障碼"] --> B["事件處理<br/>去重、規則檢查"]
     B --> C{"檢傷分級<br/>規則表"}
     C --> D["車主報告<br/>LINE，以維修中心名義"]
