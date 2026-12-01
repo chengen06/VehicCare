@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% import "_ui.html" as ui %}
+{% block title %}診斷請求 #{{ q.id }}{% endblock %}
+{% block content %}
+<p class="sm back"><a href="/diagnosis">回清單</a></p>
+<h1 class="row">{{ ui.plate(q.plate) }} 診斷請求 #{{ q.id }} <span class="tag info">{{ q.status }}</span></h1>
+<p class="lead">模擬：沒有真的收費、沒有要求裝置讀取、沒有折抵。</p>
+
+<ol class="steps">
+  {% for name, who, done in (("待確認", "服務顧問", q.confirmed_at), ("待車主同意", "車主", q.agreed_at), ("待收費", "服務顧問", q.paid_at),
+                             ("待讀取", "車載裝置", q.read_at), ("待回覆", "服務顧問", q.replied_at), ("已完成", "", q.replied_at)) %}
+  <li{% if q.status == name %} class="now" aria-current="step"{% elif done %} class="done"{% endif %}>{{ name }}<small>{{ who }}</small></li>
+  {% endfor %}
+</ol>
+
+<div class="cols">
+<div>
+{% if q.status == "待確認" %}
+<h2>確認或婉拒</h2>
+<div class="panel pad">
+<form method="post" action="/diagnosis/{{ q.id }}/confirm" class="fields">
+  <label>診斷費（新台幣）<input type="text" name="fee" inputmode="numeric" pattern="[1-9][0-9]{0,5}" title="1～999999 的整數" autocomplete="off" required></label>
+  <button type="submit" class="btn">確認並告知車主費用</button>
+</form>
+<p class="note">診斷費不得高於原廠標準。車主同意前不能收費。</p>
+<form method="post" action="/diagnosis/{{ q.id }}/decline" style="margin-top: 16px"><button type="submit" class="btn ghost">婉拒</button></form>
+</div>
+{% elif q.status == "待車主同意" %}
+<h2>等待車主</h2>
+<div class="panel pad"><p>等待車主在 LINE 同意費用或取消。</p></div>
+{% elif q.status == "待收費" %}
+<h2>收費</h2>
+<div class="panel pad">
+<p>診斷費 <b class="big">新台幣 {{ "{:,}".format(q.fee) }} 元</b></p>
+<form method="post" action="/diagnosis/{{ q.id }}/paid" style="margin: 14px 0"><button type="submit" class="btn">已收費（模擬）</button></form>
+<p class="note">模擬：只記錄狀態，沒有真的收費，也不填任何付款資料。診斷費不得高於原廠標準。</p>
+</div>
+{% elif q.status == "待讀取" %}
+<h2>等待讀取</h2>
+<div class="panel pad"><p>等待下次發動：收費後第一筆發動中、讀取正常的車況快照就是這次的診斷資料。</p></div>
+{% elif q.status == "待回覆" %}
+<h2>回覆車主</h2>
+<div class="panel pad">
+<form method="post" action="/diagnosis/{{ q.id }}/reply"><button type="submit" class="btn">送出結果</button></form>
+<p class="note">內容由規則表產生，不能自由輸入。</p>
+</div>
+{% elif q.status in ("已婉拒", "已取消") %}
+<h2>{{ q.status }}</h2>
+<div class="panel pad"><p>{{ "維修中心婉拒了這次的診斷請求。" if q.status == "已婉拒" else "車主取消了這次的診斷請求。" }}</p></div>
+{% endif %}
+
+{% if q.results is not none %}
+<h2>這次讀到的故障碼</h2>
+<div class="panel">
+{% if q.results %}
+<table class="rt">
+  <thead><tr><th>故障碼</th><th>等級</th><th>說明</th></tr></thead>
+  <tbody>
+  {% for r in q.results %}
+  <tr><td><span class="code">{{ r.code }}</span></td><td>{{ ui.lv(r.level) }}</td><td>{{ r.description }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="pad">這次沒有讀到故障碼，不代表車輛沒有問題。</p>
+{% endif %}
+</div>
+{% endif %}
+</div>
+
+<aside class="panel side">
+  <h3>紀錄</h3>
+  <dl class="sm facts plain">
+    <dt>診斷費</dt><dd>{% if q.fee %}新台幣 {{ "{:,}".format(q.fee) }} 元{% else %}尚未確認{% endif %}</dd>
+    {% for label, key in (("車主提出", "requested_at"), ("確認費用", "confirmed_at"), ("車主同意", "agreed_at"), ("已收費（模擬）", "paid_at"), ("讀到資料", "read_at"), ("裝置讀取時間", "measured_at"), ("送出結果", "replied_at"), ("婉拒或取消", "closed_at")) if q[key] %}
+    <dt>{{ label }}</dt><dd>{{ q[key] | display_time }}</dd>
+    {% endfor %}
+    {% if q.rule_version %}<dt>規則版本</dt><dd>{{ q.rule_version }}</dd>{% endif %}
+    {% if q.discount_until %}<dt>折抵期限</dt><dd>{{ q.discount_until }}（含當日）<br><span class="muted">模擬：沒有判斷回廠、沒有折抵</span></dd>{% endif %}
+  </dl>
+</aside>
+</div>
+{% endblock %}

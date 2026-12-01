@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% import "_ui.html" as ui %}
+{% block title %}寄件匣{% endblock %}
+{% block content %}
+<h1>寄件匣</h1>
+<p class="lead">系統送了什麼給誰。MVP 不真的送到 LINE；車主報告存的是 LINE 推播 API 的格式，串接後原封不動送出。</p>
+{% if items %}
+<div class="panel">
+<table class="rt mid mail">
+  <thead><tr><th>收件人</th><th>LINE User ID</th><th>管道</th><th>內容</th><th>建立時間</th></tr></thead>
+  <tbody>
+  {% for m in items %}
+  <tr data-key="{{ m.id }}-{{ m.created_at }}">
+    {% if m.channel == "line" %}
+    <td>{{ ui.plate(plates[m.recipient]) }}</td>
+    <td class="uid" data-l="ID">{{ m.recipient }}</td>
+    <td class="num" data-l="管道">LINE 推播</td>
+    {% else %}
+    <td><b class="who">服務顧問</b></td>
+    <td class="mute sm">{{ m.recipient | replace(" 服務顧問", "") }}</td>
+    <td class="num" data-l="管道"><span class="call">電話提醒</span></td>
+    {% endif %}
+    <td>
+      {% if m.channel == "line" %}{% set level = m.title[:4] %}{% if level in ui.CLS %}{{ ui.lv(level, m.title) }}{% else %}<span class="tag info">{{ m.title }}</span>{% endif %}
+      <div>{{ m.text }}</div>{% else %}<div>{{ m.payload.text }}</div>{% endif %}
+      <details><summary>原始內容（JSON）</summary><pre>{{ m.payload | tojson(indent=2) }}</pre></details>
+    </td>
+    <td class="mute sm" data-l="時間">{{ m.created_at | display_time }}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<p class="muted">寄件匣是空的。</p>
+{% endif %}
+{% endblock %}

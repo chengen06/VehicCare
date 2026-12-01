@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% import "_ui.html" as ui %}
+{% block title %}保養提醒{% endblock %}
+{% block content %}
+<div class="head">
+  <h1>保養提醒（模擬）</h1>
+  <form method="post" action="/maintenance/daily-check"><button type="submit" class="btn ghost">執行每日檢查（模擬）</button></form>
+</div>
+<p class="lead">里程是模擬數據，真實裝置能不能讀到里程待樣品機驗證。滿里程門檻或滿半年，先到者每個保養週期主動推播一次，之後併入月報（MVP 未實作）。正式版由系統每天自動檢查，裝置離線的車也能依時間提醒。</p>
+{% macro nodata() %}<span class="muted">沒有資料</span>{% endmacro %}
+<div class="panel">
+<table class="rt mid">
+  <thead><tr><th>車牌</th><th>狀態</th><th>上次保養</th><th>已行駛／門檻</th><th>目前里程</th><th>提醒</th><th></th></tr></thead>
+  <tbody>
+  {% for c in cars %}
+  <tr data-key="{{ c.device_id }}-{{ c.status }}">
+    <td>{{ ui.plate(c.plate) }}</td>
+    <td>{% for s in c.status.split("、") %}<span class="tag {{ {"補資料": "todo", "里程異常": "warn"}.get(s, "info") }}">{{ s }}</span>{% endfor %}</td>
+    <td data-l="上次保養">{% if c.last_date or c.last_km is not none %}{{ c.last_date or "日期沒有資料" }}<br><span class="muted sm">{% if c.last_km is not none %}{{ "{:,}".format(c.last_km | int) }} 公里（{{ c.last_source }}）{% else %}里程沒有資料{% endif %}</span>{% else %}{{ nodata() }}{% endif %}</td>
+    <td class="num" data-l="已行駛／門檻">{% if c.driven_km is not none %}{{ "{:,}".format(c.driven_km | int) }}{% else %}{{ nodata() }}{% endif %}／{{ "{:,}".format(c.threshold_km) }} 公里{% if c.driven_km is not none %}<div class="bar" aria-hidden="true"><i style="width: {{ [100, (c.driven_km * 100 / c.threshold_km) | int] | min }}%"></i></div>{% endif %}</td>
+    <td class="num" data-l="目前里程">{% if c.current_km is not none %}{{ "{:,}".format(c.current_km | int) }}{% else %}{{ nodata() }}{% endif %}</td>
+    <td data-l="提醒">{{ "開啟" if c.enabled else "關閉" }}</td>
+    <td class="num"><a href="/maintenance/{{ c.device_id }}">詳細</a></td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

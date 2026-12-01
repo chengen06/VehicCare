@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% import "_ui.html" as ui %}
+{% block content %}
+<h1>待處理技師報告</h1>
+{% if reports %}
+<div class="board">
+  {% for level, items in board.items() %}
+  <section class="lane" data-lane="{{ level }}">
+    <h2 class="{{ ui.CLS[level] }}"><span>{{ ui.icon(level) }}{{ level }}</span><span>{{ items | length }} 份</span></h2>
+    {% for r in items %}
+    <a class="job" href="/reports/{{ r.id }}" data-key="{{ r.id }}-{{ r.created_at }}">
+      {{ ui.plate(r.plate) }}
+      <div class="codes">{{ ui.codes(r.lines) }}</div>
+      {% if level == "立即停車" %}{{ ui.call() }}{% endif %}
+      <dl class="ft">
+        <dt>技師</dt><dd><span class="{{ "todo" if r.technician == "未指派" else "set" }}">{{ r.technician }}</span></dd>
+        <dt>備料</dt><dd><span class="{{ "todo" if r.parts_status == "未備料" else "set" }}">{{ r.parts_status }}</span></dd>
+        <dt>時間</dt><dd class="mute">{{ r.created_at | display_time }}</dd>
+      </dl>
+    </a>
+    {% else %}
+    <p class="mute sm none">沒有報告</p>
+    {% endfor %}
+  </section>
+  {% endfor %}
+</div>
+{% if gone %}
+<section class="panel hist" data-lane="已消失">
+  <h2>已消失 {{ gone | length }} 份 <span class="mute sm">發動中已讀不到，可能是間歇性故障</span></h2>
+  <table class="rt">
+    <thead><tr><th>車牌</th><th>等級</th><th>故障碼</th><th>技師</th><th>備料狀態</th><th>時間</th><th></th></tr></thead>
+    <tbody>
+    {% for r in gone %}
+    <tr data-key="{{ r.id }}-{{ r.created_at }}">
+      <td>{{ ui.plate(r.plate) }}</td>
+      <td>{{ ui.lv(r.level) }}{% if r.level == "立即停車" %}<div style="margin-top: 5px">{{ ui.call() }}</div>{% endif %}</td>
+      <td>{{ ui.codes(r.lines) }}</td>
+      <td data-l="技師">{{ r.technician }}</td>
+      <td data-l="備料">{{ r.parts_status }}</td>
+      <td class="mute sm" data-l="時間">{{ r.created_at | display_time }}</td>
+      <td class="num"><a href="/reports/{{ r.id }}">詳細</a></td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endif %}
+{% else %}
+<p class="mute" style="margin-top: 12px">目前沒有待處理的技師報告。用模擬器送一個情境試試：<code>uv run python -m vehiccare.simulator</code></p>
+{% endif %}
+{% endblock %}

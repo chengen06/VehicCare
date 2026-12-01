@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}VehicCare 後台{% endblock %}</title>
+<style>
+  :root {
+    --bg: #e6e4dd; --panel: #fbfaf6; --ink: #20211d; --mute: #5b5a50; --line: #cbc8bc; --lane: #f0eee7;
+    --accent: #20407a; --on-accent: #fff; --focus: #a85400; --r: 4px;
+    --stop: #b3201f; --stop-bg: #f9dedb; --soon: #8a4100; --soon-bg: #fbe3c8; --ok: #22602a; --ok-bg: #dcebd8;
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.55 "Microsoft JhengHei", "Noto Sans TC", sans-serif; color: var(--ink); background: var(--bg); font-variant-numeric: tabular-nums; }
+  h1, h2, h3, p, ol, dl, dd { margin: 0; }
+  a { color: inherit; }
+  button, input { font: inherit; }
+  :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+  ::selection { background: var(--accent); color: var(--on-accent); }
+  h1 { font-size: 24px; line-height: 1.3; }
+  h1.row { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+  h2 { font-size: 17px; margin: 26px 0 10px; }
+  h3 { font-size: 15px; }
+  main { padding: 22px 28px 60px; }
+  .mute, .muted { color: var(--mute); }
+  .sm { font-size: 13px; }
+  .lead { color: var(--mute); font-size: 13px; max-width: 70ch; margin: 6px 0 16px; }
+  .note { color: var(--mute); font-size: 13px; margin-top: 8px; max-width: 70ch; }
+  .back { margin-bottom: 10px; }
+  .big { font-size: 24px; } .code.big { font-size: 18px; }
+  .code { font-family: Consolas, "Cascadia Mono", monospace; font-weight: bold; }
+
+  header { background: var(--panel); border-bottom: 1px solid var(--line); display: flex; flex-wrap: wrap; align-items: center; padding: 0 28px; }
+  header strong { font-size: 18px; margin-right: 20px; }
+  header nav { display: flex; flex-wrap: wrap; gap: 4px; }
+  header nav a { padding: 14px 10px 11px; text-decoration: none; border-bottom: 3px solid transparent; }
+  header nav a:hover { border-color: var(--line); }
+  header nav a[aria-current] { border-color: var(--accent); font-weight: bold; }
+  header nav .gap { width: 1px; background: var(--line); margin: 14px 6px; }
+  #live { margin-left: auto; font-size: 13px; }
+  #live::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #37b24d; margin-right: 7px; }
+  #live.warn { background: #ffe08a; color: #222; padding: 2px 10px; border-radius: var(--r); }
+  #live.warn::before { background: #8a4100; }
+
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); overflow-wrap: anywhere; }
+  .pad { padding: 14px 18px; }
+  .head { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+  .cols { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 24px; align-items: start; }
+  .side { padding: 16px 18px; margin-top: 26px; position: sticky; top: 16px; }
+  table { border-collapse: collapse; width: 100%; }
+  th { font-size: 13px; color: var(--mute); text-align: left; font-weight: normal; white-space: nowrap; }
+  th, td { padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  tbody tr:last-child td { border-bottom: 0; }
+  .mid td { vertical-align: middle; }
+  .num { white-space: nowrap; }
+  dl.meta { display: grid; grid-template-columns: max-content 1fr; gap: 5px 18px; }
+  dl.meta dt { color: var(--mute); }
+  .facts { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+  .facts.plain { margin-top: 8px; padding: 0; border: 0; }
+  .facts dt { color: var(--mute); margin-top: 4px; }
+  .advice { padding-left: 20px; } .advice li { margin: 2px 0; }
+
+  .plate { display: inline-block; font: bold 16px/1 Bahnschrift, "DIN Alternate", Arial, sans-serif; letter-spacing: .03em; background: #fff; color: #111; border: 2px solid #111; border-radius: 5px; padding: 5px 8px; white-space: nowrap; }
+  .rt .plate { min-width: 112px; text-align: center; }
+  .lv { display: inline-flex; gap: 6px; align-items: center; padding: 2px 9px; border-radius: var(--r); font-weight: bold; font-size: 14px; }
+  .lv svg, .lane h2 svg { width: 14px; height: 14px; fill: currentColor; flex: none; }
+  .stop { color: var(--stop); background: var(--stop-bg); }
+  .soon { color: var(--soon); background: var(--soon-bg); }
+  .ok { color: var(--ok); background: var(--ok-bg); }
+  .call { display: inline-block; color: #fff; background: #c62828; border-radius: var(--r); padding: 2px 9px; font-weight: bold; font-size: 14px; }
+  .call.wide { display: block; padding: 10px 14px; margin-top: 14px; font-size: 16px; }
+  .tag { display: inline-block; border-radius: var(--r); padding: 1px 8px; margin: 1px 4px 1px 0; font-size: 13px; font-weight: bold; border: 1px solid transparent; }
+  .tag.todo { border: 1px dashed var(--mute); }
+  .tag.info { background: #dfe5ef; color: #20407a; }
+  .tag.warn { background: var(--soon-bg); color: var(--soon); }
+  .btn { display: inline-block; background: var(--accent); color: var(--on-accent); border: 1px solid var(--accent); border-radius: var(--r); padding: 7px 16px; font-weight: bold; text-decoration: none; cursor: pointer; }
+  .btn:hover { filter: brightness(1.12); }
+  .btn.ghost { background: transparent; color: var(--ink); border-color: var(--mute); }
+  .btn.ghost:hover { background: var(--lane); filter: none; }
+  .fields { display: grid; gap: 12px; justify-items: start; }
+  .fields label { display: grid; gap: 4px; }
+  .fields input { padding: 7px 10px; border: 1px solid var(--mute); border-radius: var(--r); width: 200px; max-width: 100%; background: #fff; color: inherit; }
+
+  .board { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 18px; align-items: start; }
+  .lane { background: var(--lane); border-radius: var(--r); padding-bottom: 4px; min-height: 160px; overflow: hidden; }
+  .lane h2 { margin: 0; padding: 8px 12px; display: flex; justify-content: space-between; }
+  .lane h2 span:first-child { display: inline-flex; gap: 7px; align-items: center; }
+  .lane .none { padding: 14px 12px; }
+  .job { display: block; background: var(--panel); border-radius: var(--r); padding: 12px 14px; margin: 10px 12px; text-decoration: none; box-shadow: 0 1px 3px #0002; }
+  .job:hover { box-shadow: 0 4px 12px #0003; }
+  .job .plate { font-size: 20px; }
+  .job .codes { margin: 8px 0; }
+  .ft { display: grid; grid-template-columns: max-content 1fr; gap: 4px 10px; align-items: center; margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--line); font-size: 13px; }
+  .ft dt { color: var(--mute); }
+  .ft .set { font-weight: bold; }
+  .ft .todo { display: inline-block; border: 1px dashed var(--mute); border-radius: var(--r); padding: 0 8px; }
+  .hist { margin-top: 16px; }
+  .hist h2 { margin: 0; padding: 10px 12px; }
+
+  .toggle + .toggle { margin-top: 22px; }
+  .cur { color: var(--mute); font-size: 14px; line-height: 1.5; }
+  .seg { display: grid; gap: 6px; margin-top: 6px; }
+  .toggle.status .seg { grid-template-columns: 1fr 1fr; }
+  .seg button { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 6px 12px; border: 1px solid var(--mute); border-radius: var(--r); background: transparent; color: var(--ink); cursor: pointer; }
+  .seg button:hover { background: #eceade; }
+  .seg button[aria-pressed=true] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); font-weight: bold; }
+  .seg button[aria-pressed=true]:hover { filter: brightness(1.12); }
+  .seg svg { display: none; width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.4; }
+  .seg button[aria-pressed=true] svg { display: block; }
+  #saved { min-height: 1.6em; margin-top: 8px; color: var(--ok); }
+  #saved.bad { color: var(--stop); font-weight: bold; }
+
+  .steps { display: grid; grid-template-columns: repeat(6, 1fr); list-style: none; padding: 0; margin: 20px 0 0; }
+  .steps li { border-top: 4px solid var(--line); padding: 8px 6px 0 0; color: var(--mute); font-size: 14px; }
+  .steps .done, .steps .now { border-color: var(--accent); }
+  .steps .now { color: var(--ink); font-weight: bold; }
+  .steps small { display: block; font-weight: normal; font-size: 13px; }
+  .bar { height: 6px; background: var(--line); border-radius: 3px; margin-top: 5px; width: 150px; max-width: 100%; overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--accent); }
+  .uid { font: 12px Consolas, monospace; color: var(--mute); white-space: nowrap; }
+  .mail td:nth-child(4) { width: 40%; }
+  .mail td:last-child { min-width: 104px; }
+  .mail .who { display: inline-block; min-width: 112px; text-align: center; }
+  summary { cursor: pointer; color: var(--mute); font-size: 13px; width: max-content; }
+  pre { margin: 6px 0 0; font: 12px/1.5 Consolas, monospace; white-space: pre-wrap; background: var(--lane); padding: 8px 10px; border-radius: var(--r); }
+
+  .new, .new td { animation: flash 3s ease-out; }
+  @keyframes flash { from { background-color: #fff3a3; } }
+  @media (prefers-reduced-motion: reduce) { .new, .new td { animation: none; outline: 2px solid #e0a800; } }
+  @media (max-width: 760px) {
+    header, main { padding-left: 16px; padding-right: 16px; }
+    header { padding-top: 8px; }
+    header nav .gap { display: none; }
+    .cols, .board { grid-template-columns: minmax(0, 1fr); }
+    .steps { grid-template-columns: 1fr 1fr; gap: 10px 0; }
+    .side { position: static; margin-top: 0; }
+    .rt thead { display: none; }
+    .rt tr { display: block; padding: 8px 0; border-bottom: 1px solid var(--line); }
+    .rt td, .mail td:nth-child(4) { display: block; border: 0; padding: 3px 12px; width: auto !important; }
+    .rt td[data-l]::before { content: attr(data-l) "　"; color: var(--mute); font: 13px "Microsoft JhengHei", sans-serif; }
+    .uid { white-space: normal; }
+    .mail .who { text-align: left; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <strong>VehicCare 後台</strong>
+  {% set path = request.url.path %}
+  <nav aria-label="主選單">
+    {% for href, text in (("/", "待處理技師報告"), ("/diagnosis", "診斷請求"), ("/maintenance", "保養提醒"), ("/outbox", "寄件匣"), ("/line-preview", "LINE 訊息預覽")) %}
+    {% if href == "/outbox" %}<span class="gap" aria-hidden="true"></span>{% endif %}
+    <a href="{{ href }}"{% if (href == "/" and (path == "/" or path.startswith("/reports/"))) or (href != "/" and path.startswith(href)) %} aria-current="page"{% endif %}>{{ text }}</a>
+    {% endfor %}
+  </nav>
+  {% block live %}<span id="live" role="status">自動更新中</span>{% endblock %}
+</header>
+<main>{% block content %}{% endblock %}</main>
+{% block script %}
+<script>
+  // shortcut: 每秒重抓整頁比對；同時看後台的人變多、報告變多時改用 SSE 推送
+  const main = document.querySelector("main"), live = document.getElementById("live");
+  let last = main.innerHTML, checking = false;
+  let saving = 0, changes = 0, failed = false, queue = Promise.resolve();
+  const say = (text, warn) => {
+    if (live.textContent !== text) live.textContent = text;  // 沒變就不寫，避免螢幕閱讀器每秒重唸
+    live.classList.toggle("warn", !!warn);
+  };
+  // 正在看 JSON，或輸入了還沒送出時先不換，避免打斷操作
+  const busy = () => main.querySelector("details[open]") ||
+    [...main.querySelectorAll("input")].some(i => i.checked !== i.defaultChecked || i.value !== i.defaultValue);
+  // 同一個元素在更新前後的記號，用來把鍵盤焦點放回去
+  const mark = e => [e.tagName, e.className, e.name, e.getAttribute("href"), e.form?.getAttribute("action"),
+    e.dataset.v ?? (e.tagName === "BUTTON" ? e.textContent : "")].join("|");
+  const toEnd = chat => { chat.scrollTop = chat.scrollHeight; };  // 最新訊息在最下面
+
+  function swap(next, html) {
+    const seen = new Set([...main.querySelectorAll("[data-key]")].map(e => e.dataset.key));
+    const focused = main.contains(document.activeElement) ? mark(document.activeElement) : null;
+    const chat = main.querySelector(".chat");
+    const place = chat && { owner: chat.dataset.owner, top: chat.scrollTop, end: chat.scrollHeight - chat.scrollTop - chat.clientHeight < 8 };
+    main.replaceChildren(...next.childNodes);
+    last = html;
+    const added = [...main.querySelectorAll("[data-key]")].filter(e => !seen.has(e.dataset.key));
+    added.forEach(e => e.classList.add("new"));
+    const now = main.querySelector(".chat");
+    if (now) {
+      if (!place || place.end || place.owner !== now.dataset.owner || added.length) toEnd(now);
+      else now.scrollTop = place.top;
+    }
+    if (focused) [...main.querySelectorAll("a, button, input, summary, [tabindex]")].find(e => mark(e) === focused)?.focus({ preventScroll: true });
+  }
+  const parse = text => new DOMParser().parseFromString(text, "text/html").querySelector("main");
+
+  async function check() {
+    if (checking || saving) return;
+    checking = true;
+    const before = changes;
+    try {
+      const res = await fetch(location.href, { cache: "no-store", signal: AbortSignal.timeout(5000) });
+      if (res.status === 404) return say("這份資料已被清空", true);
+      if (!res.ok) throw new Error(res.status);
+      const next = parse(await res.text()), html = next.innerHTML;
+      if (saving || before !== changes) return;  // 抓的途中按了按鈕，這份是舊的
+      if (html !== last) {
+        if (busy()) return say("有新資料：收合 JSON 或送出輸入後更新", true);
+        swap(next, html);
+      }
+      say("自動更新中");
+    } catch { say("連線中斷：後端沒有回應", true); }
+    finally { checking = false; }
+  }
+
+  // 技師與備料：點一下立即更新，依序送出「按下之後的完整選擇」，失敗就還原
+  function report(text, bad) {
+    const saved = document.getElementById("saved");
+    if (saved) { saved.textContent = text; saved.classList.toggle("bad", bad); }
+  }
+  main.addEventListener("submit", e => {
+    const form = e.target, button = e.submitter;
+    if (!form.matches(".toggle") || !button) return;
+    e.preventDefault();
+    const all = [...form.querySelectorAll("[data-v]")], on = button.getAttribute("aria-pressed") !== "true";
+    if (!form.hasAttribute("data-many")) all.forEach(b => b.setAttribute("aria-pressed", "false"));
+    button.setAttribute("aria-pressed", on);
+    const value = all.filter(b => b.getAttribute("aria-pressed") === "true").map(b => b.dataset.v).join("、") || form.dataset.empty;
+    form.querySelector(".cur").textContent = value;
+    report("儲存中…", false);
+    if (!saving++) failed = false;
+    changes++;
+    const url = form.getAttribute("action"), body = new URLSearchParams({ [button.name]: value });
+    queue = queue.then(async () => {
+      let page = null;
+      try {
+        const res = await fetch(url, { method: "POST", body, signal: AbortSignal.timeout(5000) });
+        if (!res.ok) throw new Error(res.status);
+        page = parse(await res.text());
+      } catch { failed = true; }
+      if (--saving) return;  // 後面還有，等最後一筆再換畫面
+      changes++;
+      if (page) swap(page, page.innerHTML);
+      else { const old = document.createElement("main"); old.innerHTML = last; swap(old, last); }
+      report(failed ? "儲存失敗，畫面已還原成上次的資料，請再試一次。" : "已更新：" + value, failed);
+    });
+  });
+
+  main.querySelectorAll(".chat").forEach(toEnd);
+  setInterval(check, 1000);
+  document.addEventListener("visibilitychange", () => document.hidden || check());  // 背景分頁的計時器會被瀏覽器放慢
+</script>
+{% endblock %}
+</body>
+</html>

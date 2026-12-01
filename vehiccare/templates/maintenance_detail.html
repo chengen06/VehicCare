@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% import "_ui.html" as ui %}
+{% block title %}保養提醒：{{ c.plate }}{% endblock %}
+{% block content %}
+<p class="sm back"><a href="/maintenance">回清單</a></p>
+<h1 class="row">{{ ui.plate(c.plate) }} 保養提醒 {% for s in c.status.split("、") %}<span class="tag {{ {"補資料": "todo", "里程異常": "warn"}.get(s, "info") }}">{{ s }}</span>{% endfor %}</h1>
+<p class="lead">里程是模擬數據，真實裝置能不能讀到里程待樣品機驗證。</p>
+<div class="cols">
+<div>
+<h2>保養狀態</h2>
+<div class="panel pad">
+<dl class="meta">
+  <dt>上次保養</dt><dd>{{ c.last_date or "沒有資料" }}</dd>
+  <dt>上次里程</dt><dd>{% if c.last_km is not none %}{{ "{:,}".format(c.last_km | int) }} 公里（{{ c.last_source }}）{% else %}沒有資料{% endif %}</dd>
+  <dt>目前里程</dt><dd>{% if c.current_km is not none %}{{ "{:,}".format(c.current_km | int) }} 公里（{{ c.current_at | display_time }}）{% else %}沒有資料{% endif %}</dd>
+  <dt>已行駛</dt><dd>{% if c.driven_km is not none %}{{ "{:,}".format(c.driven_km | int) }} 公里{% else %}沒有資料{% endif %}</dd>
+  <dt>提醒</dt><dd>{{ "開啟" if c.enabled else "車主已關閉" }}</dd>
+  {% if c.due_at %}<dt>到期</dt><dd>{{ c.due_at | display_time }}（依{{ c.due_reason }}）</dd>{% endif %}
+  {% if c.sent_at %}<dt>推播</dt><dd>{{ c.sent_at | display_time }} <span class="muted">之後併入月報（MVP 未實作）</span></dd>{% endif %}
+</dl>
+</div>
+</div>
+<div>
+<h2>進廠登記：完成保養</h2>
+<div class="panel pad">
+<form method="post" action="/maintenance/{{ c.device_id }}/register" class="fields">
+  <label>保養日期 <input type="date" name="date" max="{{ today }}" required></label>
+  <label>里程（選填）<input type="text" name="km" inputmode="numeric" pattern="[1-9][0-9]{0,6}" title="1～9999999 的整數" autocomplete="off"></label>
+  <button type="submit" class="btn">登記</button>
+</form>
+<p class="note">登記後開始新的保養週期。當天讀得到 OBD 里程時以 OBD 值為準。</p>
+</div>
+<h2>里程門檻</h2>
+<div class="panel pad">
+<form method="post" action="/maintenance/{{ c.device_id }}/threshold" class="fields">
+  <label>公里 <input type="text" name="threshold" value="{{ c.threshold_km }}" inputmode="numeric" pattern="[1-9][0-9]{0,4}" title="1～99999 的整數" autocomplete="off" required></label>
+  <button type="submit" class="btn ghost">更新</button>
+</form>
+<p class="note">預設 5,000 公里。調整後從下一筆快照或下一次每日檢查開始判斷，已到期的不重算。</p>
+</div>
+</div>
+</div>
+{% endblock %}

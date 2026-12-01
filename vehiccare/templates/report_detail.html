@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% import "_ui.html" as ui %}
+{% block title %}技師報告 #{{ r.id }}{% endblock %}
+{% block content %}
+<p class="sm back"><a href="/">回清單</a></p>
+<h1 class="row">{{ ui.plate(r.plate) }} 技師報告 #{{ r.id }} {{ ui.lv(r.level) }}</h1>
+{% if r.level == "立即停車" %}
+<p class="call wide">立即停車等級：請服務顧問立刻打電話確認車主狀況。</p>
+{% endif %}
+<div class="cols">
+<div>
+<h2>逐碼檢傷</h2>
+<div class="panel">
+<table class="rt">
+  <thead><tr><th>故障碼</th><th>檢修建議</th><th>建議備料（把握程度）</th></tr></thead>
+  <tbody>
+  {% for l in r.lines %}
+  <tr>
+    <td style="width: 24%"><span class="code big">{{ l.code }}</span><div>{{ l.description }}</div>{{ ui.lv(l.level) }}<div class="sm mute">狀態：{{ l.status }}{% if l.status == "已消失" %}<br>發動中已讀不到，可能是間歇性故障{% endif %}</div></td>
+    <td><ol class="advice">{% for a in l.advice %}<li>{{ a }}</li>{% endfor %}</ol></td>
+    <td style="width: 28%">{% for p in l.parts %}{{ p.name }}（把握{{ p.confidence }}）{% if not loop.last %}<br>{% endif %}{% else %}<span class="muted">沒有建議備料</span>{% endfor %}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+<p class="note">檢修建議是示意，未經技師審核。規則表的故障碼與等級是示意，正式版由技師審核（ADR 0003）。</p>
+
+{% set d = r.vehicle_data %}
+{% macro value(key, unit) %}{% if key in d %}{{ d[key] }}{{ unit }}{% else %}<span class="muted">裝置未提供</span>{% endif %}{% endmacro %}
+<h2>相關數據（模擬值）</h2>
+<div class="panel pad">
+<dl class="meta">
+  <dt>觸發碼</dt><dd>{{ value("trigger_code", "") }}</dd>
+  <dt>水溫</dt><dd>{{ value("coolant_c", " °C") }}</dd>
+  <dt>轉速</dt><dd>{{ value("rpm", " rpm") }}</dd>
+  <dt>車速</dt><dd>{{ value("speed_kmh", " km/h") }}</dd>
+  <dt>引擎負載</dt><dd>{{ value("load_pct", " %") }}</dd>
+  <dt>電瓶電壓</dt><dd>{{ value("voltage", " V") }}</dd>
+  <dt>故障燈</dt><dd>{% if "mil" in d %}{{ "亮" if d.mil else "未亮" }}{% else %}{{ value("mil", "") }}{% endif %}</dd>
+  <dt>量測時間</dt><dd>{% if "measured_at" in d %}{{ d.measured_at | display_time }}{% else %}{{ value("measured_at", "") }}{% endif %}</dd>
+</dl>
+</div>
+<p class="note">觸發碼、水溫、轉速、車速、引擎負載是故障碼出現當下的凍結資料。數據只供技師參考，不參與檢傷分級。</p>
+</div>
+
+<aside class="panel side">
+  {{ ui.toggle_form("/reports/%s/technician" % r.id, "technician", "指派技師", technicians, "未指派", true) }}
+  {{ ui.toggle_form("/reports/%s/parts-status" % r.id, "status", "備料狀態", statuses, "未備料", false) }}
+  <p class="sm" id="saved" role="status"></p>
+  <dl class="sm mute facts">
+    <dt>建立時間</dt><dd>{{ r.created_at | display_time }}</dd>
+    <dt>規則版本</dt><dd>{{ r.rule_version }}</dd>
+    <dt>事件編號</dt><dd>{{ r.event_id }}</dd>
+  </dl>
+</aside>
+</div>
+{% endblock %}

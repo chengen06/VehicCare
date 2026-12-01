@@ -1,0 +1,21 @@
+{# 各頁共用的小元件 #}
+{% set CLS = {"立即停車": "stop", "盡快回廠": "soon", "可繼續開": "ok"} %}
+{% macro icon(level) -%}
+<svg viewBox="0 0 16 16" aria-hidden="true">{% if level == "立即停車" %}<path d="M5 1h6l4 4v6l-4 4H5l-4-4V5z"/>{% elif level == "盡快回廠" %}<path d="M8 1l7 14H1z"/>{% else %}<circle cx="8" cy="8" r="7"/>{% endif %}</svg>
+{%- endmacro %}
+{% macro lv(level, text=None) -%}<span class="lv {{ CLS[level] }}">{{ icon(level) }}{{ text or level }}</span>{%- endmacro %}
+{% macro plate(p) -%}<span class="plate">{{ p }}</span>{%- endmacro %}
+{% macro codes(lines) -%}
+{% for l in lines %}<div><span class="code">{{ l.code }}</span> {% if l.status == "已消失" %}<span class="mute">{{ l.description }}（已消失）</span>{% else %}{{ l.description }}{% endif %}</div>{% endfor %}
+{%- endmacro %}
+{% macro call() -%}<span class="call">請服務顧問打電話</span>{%- endmacro %}
+{% macro toggle_form(action, name, label, buttons, empty, many) -%}
+{# 每個按鈕的值是按下之後的完整選擇，沒有 JavaScript 也能用；base.html 的腳本改成不換頁送出 #}
+<form method="post" action="{{ action }}" class="toggle {{ name }}" data-empty="{{ empty }}"{% if many %} data-many{% endif %}>
+  <h3>{{ label }}</h3>
+  <p class="cur">{{ buttons | selectattr("pressed") | map(attribute="label") | join("、") or empty }}</p>
+  <div class="seg" role="group" aria-label="{{ label }}">
+    {% for b in buttons %}<button type="submit" name="{{ name }}" value="{{ b.value }}" data-v="{{ b.label }}" aria-pressed="{{ "true" if b.pressed else "false" }}"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 5"/></svg>{{ b.label }}</button>{% endfor %}
+  </div>
+</form>
+{%- endmacro %}

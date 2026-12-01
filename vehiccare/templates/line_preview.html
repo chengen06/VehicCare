@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% block title %}LINE 訊息預覽{% endblock %}
+{% macro node(n) -%}
+  {%- if n.type == "box" -%}
+    <div class="fx-box" style="{% if n.backgroundColor %}background:{{ n.backgroundColor }};{% endif %}">
+      {%- for c in n.contents %}{{ node(c) }}{% endfor -%}
+    </div>
+  {%- elif n.type == "text" -%}
+    <div class="fx-text fx-{{ n.size or 'md' }}" style="{% if n.color %}color:{{ n.color }};{% endif %}{% if n.weight == 'bold' %}font-weight:bold;{% endif %}">{{ n.text }}</div>
+  {%- elif n.type == "separator" -%}
+    <hr class="fx-sep">
+  {%- elif n.type == "button" -%}
+    <a class="fx-button" style="background:{{ n.color or '#06C755' }}" href="{{ n.action.uri }}">{{ n.action.label }}</a>
+  {%- endif -%}
+{%- endmacro %}
+{% set ICONS = {
+  "ask": '<path d="M5 25v-5l3-2 4-8h15l5 8h3a4 4 0 0 1 4 4v3M15 27h11M8 18h24"/><circle cx="10" cy="28" r="3.6"/><circle cx="31" cy="28" r="3.6"/><path d="M20 7V3M27 7l2-3"/>',
+  "agree": '<path d="M33 13A15 15 0 1 0 35 20M13 20l5 5L34 9"/>',
+  "cancel": '<path d="M33 13A15 15 0 1 0 35 20M15 15l10 10M25 15L15 25"/>',
+  "wait": '<path d="M33 13A15 15 0 1 0 35 20M20 11v10l6 4"/>',
+  "disable": '<path d="M9 28h22M12 28V18a8 8 0 0 1 13-6M28 18v10M20 10V7M17 32a3.5 3.5 0 0 0 6 0M6 6l28 28"/>',
+  "enable": '<path d="M9 28h22M12 28V18a8 8 0 0 1 16 0v10M20 10V7M17 32a3.5 3.5 0 0 0 6 0"/>'} %}
+{% macro tile(icon, label, action=None, main=False, device=None) -%}
+{% set face %}<i><svg viewBox="0 0 40 40" aria-hidden="true">{{ ICONS[icon] | safe }}</svg></i><span>{{ label }}</span>{% endset %}
+{% if action %}<form method="post" action="{{ action }}">{% if device %}<input type="hidden" name="device_id" value="{{ device }}">{% endif %}<button type="submit" class="tile{{ " main" if main }}">{{ face }}</button></form>
+{% else %}<div class="tile off">{{ face }}</div>{% endif %}
+{%- endmacro %}
+{% block content %}
+<style>
+  .lp { display: grid; grid-template-columns: 200px minmax(0, 1fr) 200px; gap: 28px; align-items: start; }
+  .owners { display: grid; gap: 4px; }
+  .owners a { padding: 6px 10px; text-decoration: none; border-radius: var(--r); }
+  .owners a:hover { background: var(--line); }
+  .owners a[aria-current] { background: var(--accent); color: var(--on-accent); font-weight: bold; }
+  .owner-name { text-align: center; margin-top: 8px; }
+  .device { justify-self: center; }
+  /* 螢幕 19.5:9：高度配合視窗，寬度由比例決定 */
+  .phone { --h: clamp(640px, calc(100dvh - 150px), 874px); padding: 9px; background: #16181b; border-radius: 46px; width: max-content; margin: 0 auto; box-shadow: 0 10px 30px #0003; }
+  .screen { height: var(--h); aspect-ratio: 9 / 19.5; border-radius: 38px; overflow: hidden; background: #8cabd8; color: #222; display: flex; flex-direction: column; position: relative; }
+  .island { position: absolute; top: 9px; left: 50%; transform: translateX(-50%); width: 30%; height: 22px; border-radius: 11px; background: #000; }
+  .phone-top { background: #2c3e50; color: #fff; padding: 38px 16px 10px; font-size: 15px; font-weight: bold; }
+  .chat { flex: 1; min-height: 0; overflow: auto; padding: 12px; display: flex; flex-direction: column; gap: 10px; scrollbar-width: thin; scrollbar-color: #5f7ea8 transparent; }
+  .msg { flex: none; }
+  .time { font-size: 11px; color: #1f3147; margin: 2px 4px 0; text-align: right; width: 94%; }
+  .bubble { width: 94%; background: #fff; border-radius: 14px; overflow: hidden; box-shadow: 0 1px 2px rgba(0,0,0,.15); }
+  .bubble > .fx-box { padding: 10px 12px; }
+  .fx-box { display: flex; flex-direction: column; gap: 5px; }
+  .fx-text { line-height: 1.45; overflow-wrap: anywhere; }
+  .fx-xs { font-size: 11px; } .fx-sm { font-size: 12px; } .fx-md { font-size: 14px; } .fx-xl { font-size: 18px; }
+  .fx-sep { border: none; border-top: 1px solid #e3e3e3; margin: 3px 0; width: 100%; }
+  .fx-button { display: block; text-align: center; color: #fff; padding: 9px 4px; border-radius: 8px; text-decoration: none; font-size: 13px; font-weight: bold; }
+  /* 圖文選單 */
+  .rich { position: relative; background: #7d5a44; color: #fff; padding: 12px 8px 8px; overflow: hidden; }
+  .rich .deco { position: absolute; inset: 0; width: 100%; height: 100%; stroke: #fff; fill: none; opacity: .13; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+  .tiles { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+  .tile { background: none; border: 0; color: #fff; width: 100%; padding: 2px 2px 6px; display: grid; justify-items: center; gap: 7px; font-size: 13px; font-weight: bold; line-height: 1.35; text-align: center; }
+  .tile span { white-space: pre-line; }
+  .tile i { width: 64px; height: 64px; border-radius: 50%; background: #fff; display: grid; place-items: center; box-shadow: 0 3px 8px #2b1a0f66; transition: transform .16s ease-out; }
+  .tile svg { width: 38px; height: 38px; fill: none; stroke: #7d5a44; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+  button.tile { cursor: pointer; }
+  button.tile:hover i { transform: translateY(-2px); }
+  button.tile:active i { transform: scale(.95); }
+  .tile.main i { background: #ffd23f; }
+  .tile.main svg { stroke: #5a3d2b; }
+  .tile.off i { background: #cdbcae; box-shadow: none; }
+  .tile:focus-visible { outline: 3px solid #fff; outline-offset: -2px; border-radius: 8px; }
+  .tiles.two { padding: 0 14px; }
+  .tiles.two i { width: 76px; height: 76px; }
+  .tiles.two svg { width: 45px; height: 45px; }
+  .rich p { position: relative; font-size: 12px; text-align: center; border-top: 1px solid #ffffff40; margin: 0 6px; padding-top: 6px; line-height: 1.45; }
+  .homebar { background: #fff; padding: 7px 0 8px; text-align: center; font-size: 13px; font-weight: bold; color: #333; }
+  .homebar::after { content: ""; display: block; width: 34%; height: 4px; border-radius: 2px; background: #222; margin: 6px auto 0; }
+  @media (prefers-reduced-motion: reduce) { .tile i { transition: none; } }
+  @media (max-width: 900px) { .lp { grid-template-columns: 200px minmax(0, 1fr); } }
+  @media (max-width: 760px) { .lp { grid-template-columns: minmax(0, 1fr); } .phone { --h: 640px; } .owners { grid-template-columns: repeat(3, 1fr); } .owners a:first-child { grid-column: 1 / -1; } }
+</style>
+{% set open = q and q.status not in ("已完成", "已婉拒", "已取消") %}
+{% set can_cancel = q and q.status in ("待確認", "待車主同意", "待收費") %}
+<div class="lp">
+  <div>
+    <h1>LINE 訊息預覽</h1>
+    <p class="lead">把寄件匣裡給車主的 LINE 訊息畫成手機上的對話框。這是近似畫面，正式樣式以 LINE 實際顯示為準。</p>
+    <nav class="owners" aria-label="選擇車主">
+      <a href="/line-preview"{% if not pinned %} aria-current="page"{% endif %}>最新收到訊息的車主</a>
+      {% for p in owners %}<a href="/line-preview?plate={{ p | urlencode }}"{% if pinned and p == shown %} aria-current="page"{% endif %}>{{ p }}</a>{% endfor %}
+    </nav>
+  </div>
+  <div class="device">
+    <div class="phone"><div class="screen">
+      <span class="island"></span>
+      <div class="phone-top">{{ shop.name }}</div>
+      <div class="chat" tabindex="0" role="region" aria-label="對話內容" data-owner="{{ shown }}">
+        {% for m in items %}
+          {% for msg in m.payload.messages %}
+          <div class="msg" data-key="{{ m.id }}-{{ m.created_at }}">
+            {% if msg.type == "flex" %}
+            <div class="bubble">
+              {% for part in ("header", "body", "footer") %}{% if msg.contents[part] %}{{ node(msg.contents[part]) }}{% endif %}{% endfor %}
+            </div>
+            {% else %}
+            <div class="bubble"><div class="fx-box">{{ msg.text }}</div></div>
+            {% endif %}
+            <div class="time">{{ m.created_at[11:16] }}</div>
+          </div>
+          {% endfor %}
+        {% else %}
+          <p>還沒有給車主的訊息。</p>
+        {% endfor %}
+      </div>
+      <div class="rich">
+        <svg class="deco" viewBox="0 0 300 160" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><circle cx="18" cy="22" r="17"/><circle cx="18" cy="22" r="6"/><path d="M276 8l14 14-30 30-9-9zM284 120a16 16 0 1 0 14 22M8 130l22-10 8 18-22 10zM150 4v18M141 13h18"/></svg>
+        <div class="tiles{{ "" if can_cancel else " two" }}">
+          {% if not open %}{{ tile("ask", "提出診斷請求", "/line-preview/diagnosis", True, device.device_id) }}
+          {% elif q.status == "待車主同意" %}{{ tile("agree", "同意費用\n" ~ "{:,}".format(q.fee) ~ " 元", "/diagnosis/%s/agree" % q.id, True) }}
+          {% else %}{{ tile("wait", "診斷請求\n" ~ q.status) }}{% endif %}
+          {% if can_cancel %}{{ tile("cancel", "取消請求", "/diagnosis/%s/cancel" % q.id) }}{% endif %}
+          {% set switch = "disable" if car.enabled else "enable" %}
+          {{ tile(switch, ("關閉" if car.enabled else "開啟") ~ "保養提醒", "/maintenance/%s/%s" % (device.device_id, switch)) }}
+        </div>
+        <p>診斷請求（模擬）：{{ q.status if q else "沒有請求" }}<br>保養提醒（模擬）：{{ "開啟" if car.enabled else "已關閉" }}，里程是模擬數據</p>
+      </div>
+      <div class="homebar" aria-hidden="true">選單</div>
+    </div></div>
+    <p class="sm mute owner-name">{{ shown }} 車主的手機</p>
+  </div>
+</div>
+{% endblock %}

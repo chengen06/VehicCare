@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}無法完成這個動作{% endblock %}
+{% block live %}{% endblock %}
+{% block content %}
+<h1>無法完成這個動作</h1>
+<div class="panel pad" style="margin-top: 16px">
+  <p>{{ detail }}</p>
+  <p class="mute sm">錯誤代碼 {{ status }}</p>
+  {% set part = request.url.path.split("/")[1] %}
+  {% set home = {"diagnosis": "/diagnosis", "maintenance": "/maintenance", "outbox": "/outbox", "line-preview": "/line-preview"}.get(part, "/") %}
+  <p style="margin-top: 16px"><a class="btn" href="{{ home }}">返回清單</a></p>
+</div>
+{% endblock %}
+{# 不自動更新：這個網址可能不存在或只收表單，重抓沒有意義 #}
+{% block script %}{% endblock %}

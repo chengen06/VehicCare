@@ -1,0 +1,2 @@
+# 全域 core.autocrlf=true 會讓 checkout／restore 還原出 CRLF；這個 repo 一律用 LF
+* text=auto eol=lf

@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% import "_ui.html" as ui %}
+{% block title %}診斷請求{% endblock %}
+{% block content %}
+<h1>診斷請求（模擬）</h1>
+<p class="lead">模擬：沒有真的收費、沒有要求裝置讀取、沒有折抵。車主在「LINE 訊息預覽」的手機框底部提出。</p>
+{% if requests %}
+<div class="panel">
+<table class="rt mid">
+  <thead><tr><th>車牌</th><th>狀態</th><th>診斷費</th><th>提出時間</th><th></th></tr></thead>
+  <tbody>
+  {% for q in requests %}
+  <tr data-key="{{ q.id }}-{{ q.requested_at }}">
+    <td>{{ ui.plate(q.plate) }}</td>
+    <td><span class="tag {{ "todo" if q.status in ("已完成", "已婉拒", "已取消") else "info" }}">{{ q.status }}</span></td>
+    <td data-l="診斷費">{% if q.fee %}{{ "{:,}".format(q.fee) }} 元{% else %}<span class="muted">—</span>{% endif %}</td>
+    <td class="mute sm" data-l="提出時間">{{ q.requested_at | display_time }}</td>
+    <td class="num"><a href="/diagnosis/{{ q.id }}">詳細</a></td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<p class="muted">目前沒有診斷請求。</p>
+{% endif %}
+{% endblock %}
